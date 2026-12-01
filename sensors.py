@@ -26,9 +26,9 @@ I2C = 1
 BOTH = 2
 PWM = 3
 # ------ PWM Options ------
-PWM_PERIOD = 30     # s
+PWM_PERIOD = 10     # s
 PWM_DUTYCYCLE = 50  # %
-TOP_COIL_PCT = 10   # %
+TOP_COIL_PCT = 45   # %
 BOT_COIL_PCT = 100 - TOP_COIL_PCT
 # -------------------------
 
@@ -154,9 +154,11 @@ def Run_PWM():
     PWM_pin = digitalio.DigitalInOut(board.D19)
     PWM_pin.direction = digitalio.Direction.OUTPUT
 
-    # False = Top, True = Bottom
-    coil_select = digitalio.DigitalInOut(board.D26)
-    coil_select.direction = digitalio.Direction.OUTPUT
+    top_coil_select = digitalio.DigitalInOut(board.D26)
+    top_coil_select.direction = digitalio.Direction.OUTPUT
+
+    bottom_coil_select = digitalio.DigitalInOut(board.D22)
+    bottom_coil_select.direction = digitalio.Direction.OUTPUT
 
     while True:
         # PWM ON
@@ -166,23 +168,36 @@ def Run_PWM():
         print("-" * 30)
 
         # Switch to top coil
-        coil_select.value = False
+        top_coil_select.value = True
+        bottom_coil_select.value = False
         print(f"\nTOP COIL: {top_coil_time}s")
         time.sleep(top_coil_time)
         Read_TC(thermocouple)
 
+        # PWM OFF - First Half
+        PWM_pin.value = False
+        top_coil_select.value = False
+        bottom_coil_select.value = False
+        print("-" * 30)
+        print(f"PWM Off for {total_off_time/2:2F} seconds")
+        print("-" * 30)
+        time.sleep(total_off_time/2)
+
         # Switch to bottom coil
-        coil_select.value = True
+        top_coil_select.value = False
+        bottom_coil_select = True
         print(f"\nBOTTOM COIL: {bot_coil_time}s")
         time.sleep(bot_coil_time)
         Read_TC(thermocouple)
 
-        # PWM OFF
+        # PWM OFF - Second Half
         PWM_pin.value = False
+        top_coil_select.value = False
+        bottom_coil_select.value = False
         print("-" * 30)
-        print(f"PWM Off for {total_off_time:2F} seconds")
+        print(f"PWM Off for {total_off_time/2:2F} seconds")
         print("-" * 30)
-        time.sleep(total_off_time)
+        time.sleep(total_off_time/2)
 
 if __name__ == "__main__":
     if SETTING == SPI:

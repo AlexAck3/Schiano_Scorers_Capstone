@@ -13,7 +13,7 @@ HEADER LAYOUT (top-down view: pin 1 at top-left, USB ports at the bottom)
   [ 9] GND     gnd              [10] GPIO15  free             
   [11] GPIO17  free             [12] GPIO18  free             
   [13] GPIO27  free             [14] GND     gnd              
-  [15] GPIO22  free             [16] GPIO23  free             
+  [15] GPIO22  USED             [16] GPIO23  free             
   [17] 3V3     pwr              [18] GPIO24  USED             
   [19] GPIO10  USED             [20] GND     gnd              
   [21] GPIO9   USED             [22] GPIO25  USED             
@@ -42,7 +42,8 @@ Phys GPIO    Used for
 31   GPIO6   Encoder B
 35   GPIO19  PWM power output (sensors.py Run_PWM)
 36   GPIO16  Up button
-37   GPIO26  Coil select output (sensors.py Run_PWM)
+37   GPIO26  Top Coil select output (sensors.py Run_PWM)
+15   GPIO22  Bottom Coil select output (sensors.py Run_PWM)
 38   GPIO20  Down button
 40   GPIO21  Encoder push button (select)
  
@@ -55,7 +56,6 @@ Phys GPIO    Notes
 11   GPIO17  
 12   GPIO18  
 13   GPIO27  
-15   GPIO22  
 16   GPIO23  
 26   GPIO7   SPI0 CE1 - usable as CS, but SPI driver may claim it when SPI is enabled
 32   GPIO12  
