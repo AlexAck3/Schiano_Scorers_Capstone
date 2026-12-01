@@ -185,7 +185,7 @@ def Run_PWM():
 
         # Switch to bottom coil
         top_coil_select.value = False
-        bottom_coil_select = True
+        bottom_coil_select.value = True
         print(f"\nBOTTOM COIL: {bot_coil_time}s")
         time.sleep(bot_coil_time)
         Read_TC(thermocouple)
