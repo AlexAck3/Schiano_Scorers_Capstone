@@ -73,13 +73,14 @@ class PWMWorker(QThread):
                 time.sleep(min(remaining, self.POLL_S))
             return False
 
+        # Construction prevents two coils from being on at once
         def pulse(select, seconds):
             if seconds <= 0:
                 return True
-            select.on()
-            pwm.on()
+            select.on()         # Turn on the selected coil
+            pwm.on()            # Turn on the main's power
             ok = wait(seconds)
-            all_off()
+            all_off()           # After the provided amount of seconds, kill all power and coils
             return ok
 
         try:
