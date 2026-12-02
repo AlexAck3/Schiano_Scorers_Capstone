@@ -72,8 +72,8 @@ encoder_select = Button(21)
 encoder = RotaryEncoder(a=5, b=6)
 
 # ------------- PREHEAT -------------
-PREHEAT_TOLERANCE_F = 5     # F - oven reading this close to (or above) the target counts as "at temperature"
-PREHEAT_HOLD_S = 5          # s - must stay at temperature this long before PREHEAT turns into START
+PREHEAT_TOLERANCE_F = 5     # F - oven and stone readings this close to (or above) the target count as "at temperature"
+PREHEAT_HOLD_S = 5          # s - oven AND stone must stay at temperature this long before PREHEAT turns into START
 # -----------------------------------
 
 # Preheat button (orange). Disabled = grayed out, same look as START while it is disabled
@@ -470,12 +470,15 @@ class PizzaOvenGUI(QWidget):
         self.apply_state()
 
     def check_preheat(self):
-        # Called with every new sensor sweep. Preheat is done once the oven reading has been
-        # at/above (target - PREHEAT_TOLERANCE_F) for PREHEAT_HOLD_S seconds in a row.
+        # Called with every new sensor sweep. Preheat is done once BOTH the oven (air) reading
+        # and the pizza stone reading have been at/above (target - PREHEAT_TOLERANCE_F)
+        # for PREHEAT_HOLD_S seconds in a row. A missing reading (None) counts as "not there yet".
         if self.state != STATE_PREHEATING:
             return
-        reading = self.temp_reading
-        if reading is not None and reading >= self.temp_target - PREHEAT_TOLERANCE_F:
+        floor = self.temp_target - PREHEAT_TOLERANCE_F
+        oven_ok = self.temp_reading is not None and self.temp_reading >= floor
+        stone_ok = self.stone_temp is not None and self.stone_temp >= floor
+        if oven_ok and stone_ok:
             now = time.monotonic()
             if self.at_temp_since is None:
                 self.at_temp_since = now
@@ -483,7 +486,7 @@ class PizzaOvenGUI(QWidget):
                 self.state = STATE_READY
                 self.apply_state()
         else:
-            self.at_temp_since = None       # dropped out of the band (or bad reading): restart the hold
+            self.at_temp_since = None       # either sensor dropped out of the band (or bad reading): restart the hold
 
     # ---------- Logic ----------
     def change_temp_target(self, delta):
