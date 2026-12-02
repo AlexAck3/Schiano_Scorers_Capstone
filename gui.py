@@ -1,4 +1,12 @@
 import sys
+
+import board
+import digitalio
+import adafruit_max31856
+
+from smbus2 import SMBus
+from mlx90614 import MLX90614
+
 from gpiozero import Button, RotaryEncoder
 from PyQt6.QtWidgets import (
     QApplication, QWidget, QLabel, QLineEdit, QPushButton,
@@ -88,10 +96,7 @@ class SensorWorker(QThread):
         self._running = False
 
     def _init_tcs(self):
-        import board
-        import digitalio
-        import adafruit_max31856
-
+        
         spi = board.SPI()
 
         # Drive EVERY chip-select high (idle) before talking to any amp, otherwise a
@@ -106,8 +111,6 @@ class SensorWorker(QThread):
         return {name: adafruit_max31856.MAX31856(spi, cs) for name, cs in cs_pins.items()}
 
     def _init_ir(self):
-        from smbus2 import SMBus
-        from mlx90614 import MLX90614
         bus = SMBus(1)
         return bus, MLX90614(bus, address=IR_I2C_ADDR)
 

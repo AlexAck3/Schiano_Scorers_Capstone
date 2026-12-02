@@ -26,7 +26,7 @@ I2C = 1
 BOTH = 2
 PWM = 3
 # ------ PWM Options ------
-PWM_PERIOD = 10     # s
+PWM_PERIOD = 12    # s
 PWM_DUTYCYCLE = 50  # %
 TOP_COIL_PCT = 45   # %
 BOT_COIL_PCT = 100 - TOP_COIL_PCT
@@ -151,10 +151,10 @@ def Run_PWM():
     top_coil_time = total_on_time*(TOP_COIL_PCT/100)
     bot_coil_time = total_on_time*(BOT_COIL_PCT/100)
 
-    PWM_pin = digitalio.DigitalInOut(board.D19)
+    PWM_pin = digitalio.DigitalInOut(board.D26)
     PWM_pin.direction = digitalio.Direction.OUTPUT
 
-    top_coil_select = digitalio.DigitalInOut(board.D26)
+    top_coil_select = digitalio.DigitalInOut(board.D19)
     top_coil_select.direction = digitalio.Direction.OUTPUT
 
     bottom_coil_select = digitalio.DigitalInOut(board.D22)
@@ -167,11 +167,12 @@ def Run_PWM():
         print(f"PWM ON for {total_on_time:2F} seconds")
         print("-" * 30)
 
-        # Switch to top coil
-        top_coil_select.value = True
-        bottom_coil_select.value = False
-        print(f"\nTOP COIL: {top_coil_time}s")
-        time.sleep(top_coil_time)
+        # Switch to bottom coil
+        PWM_pin.value = True
+        top_coil_select.value = False
+        bottom_coil_select.value = True
+        print(f"\nBOTTOM COIL: {bot_coil_time}s")
+        time.sleep(bot_coil_time)
         Read_TC(thermocouple)
 
         # PWM OFF - First Half
@@ -183,11 +184,11 @@ def Run_PWM():
         print("-" * 30)
         time.sleep(total_off_time/2)
 
-        # Switch to bottom coil
-        top_coil_select.value = False
-        bottom_coil_select.value = True
-        print(f"\nBOTTOM COIL: {bot_coil_time}s")
-        time.sleep(bot_coil_time)
+        # Switch to top coil
+        top_coil_select.value = True
+        bottom_coil_select.value = False
+        print(f"\nTOP COIL: {top_coil_time}s")
+        time.sleep(top_coil_time)
         Read_TC(thermocouple)
 
         # PWM OFF - Second Half
