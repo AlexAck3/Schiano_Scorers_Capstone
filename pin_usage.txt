@@ -40,9 +40,9 @@ Phys GPIO    Used for
 24   GPIO8   Oven TC amp - CS0 (CE0)
 29   GPIO5   Encoder A
 31   GPIO6   Encoder B
-35   GPIO19  PWM power output (sensors.py Run_PWM)
+35   GPIO19  Top Coil select output (sensors.py Run_PWM)
 36   GPIO16  Up button
-37   GPIO26  Top Coil select output (sensors.py Run_PWM)
+37   GPIO26  PWM power output (sensors.py Run_PWM)
 15   GPIO22  Bottom Coil select output (sensors.py Run_PWM)
 38   GPIO20  Down button
 40   GPIO21  Encoder push button (select)
@@ -74,7 +74,7 @@ IR sensor (MLX90614), I2C bus 1, address 0x5A: SDA=2, SCL=3
 
 Rotary encoder: A=5, B=6, push=21 | Up button=16 | Down button=20
 
-PWM power=19, coil select=26 (sensors.py Run_PWM only; GUI does not drive these yet)
+PWM power=26, top coil select=19, bottom coil select=22
  
 CONFLICTS TO WATCH
 --------------------------------------------------------------------------
