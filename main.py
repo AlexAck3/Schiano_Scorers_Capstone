@@ -1,41 +1,59 @@
-
 import sys
 import time
+
 from PyQt6.QtCore import QTimer
 from PyQt6.QtWidgets import QApplication
 
 from gui import *
-from PID.oven import Oven, PID
+from PID.oven import PID
+from PWM import *
+
+# ------------------ PWM CONFIG ------------------
+PWM_PERIOD = 12             # s  - length of one full PWM cycle (change me)
+MAX_DUTY_CYCLE = 85         # %  - duty cycle reached when the PID asks for 100% power
+
+PWM_PIN = 26                # GPIO26 - power output
+TOP_COIL_SELECT_PIN = 19    # GPIO19 - top coil select
+BOTTOM_COIL_SELECT_PIN = 22 # GPIO22 - bottom coil select
+
+PID_INTERVAL_MS = 1000      # How often the PID runs
+SAFETY_CHECK_MS = 100       # How often we make sure heat is cut after STOP / timer end
+# ------------------------------------------------
+
 
 app = QApplication(sys.argv)
 window = PizzaOvenGUI()
 
 # Set up PID system
-oven_obj = Oven(air_temp=window.temp_reading)
 pid = PID(kp=0.01, ki=0, kd=0.05)
+dt = PID_INTERVAL_MS / 1000
 
-dt = 1.0
-setpoint = window.temp_target
+# Set up PWM
+pwm = PWMWorker(PWM_PERIOD, MAX_DUTY_CYCLE, PWM_PIN, TOP_COIL_SELECT_PIN, BOTTOM_COIL_SELECT_PIN)
+pwm.start()
+app.aboutToQuit.connect(pwm.shutdown)
 
 time_log = []
 actual_log = []
 measured_log = []
 power_log = []
 
+
 # PID update function
 def update_pid():
-    if not window.countdown.isActive():
-        pid_timer.stop()
+    measured_temp = window.temp_reading     # F, None if the oven TC failed to read
+    power = 0.0
+
+    if window.countdown.isActive() and measured_temp is not None:
+        pwm.set_coil_split(window.top_coil)                         # user's top/bottom choice
+        power = pid.update(window.temp_target, measured_temp, dt)   # live target from the GUI
+        pwm.update_from_pid(power)
+        pwm.enable()
     else:
-        measured_temp = window.temp_reading
-
-        power = pid.update(setpoint, measured_temp, dt)
-        oven_obj.set_heat(power, 0.5)
-        oven_obj.update(dt)
-
-        power = pid.update(setpoint, measured_temp, dt)
-        oven_obj.set_heat(power, 0.5)
-        oven_obj.update(dt)
+        # Not cooking (or no valid reading): heat off, PID reset
+        pwm.disable()
+        pid.integral = 0.0
+        pid.previous_error = 0.0
 
     # Update the log no matter what
     time_log.append(time.ctime())
@@ -43,10 +61,22 @@ def update_pid():
     measured_log.append(measured_temp)
     power_log.append(power)
 
-# Create timer
+
+# Cuts heat quickly when STOP is pressed or the timer ends,
+# without waiting for the next PID tick
+def safety_check():
+    if not window.countdown.isActive():
+        pwm.disable()
+
+
+# Create timers
 pid_timer = QTimer()
 pid_timer.timeout.connect(update_pid)
-pid_timer.start(1000)  # Run every 1000 ms
+pid_timer.start(PID_INTERVAL_MS)
+
+safety_timer = QTimer()
+safety_timer.timeout.connect(safety_check)
+safety_timer.start(SAFETY_CHECK_MS)
 
 window.showFullScreen()
 
