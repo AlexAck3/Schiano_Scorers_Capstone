@@ -44,13 +44,14 @@ def update_pid():
     measured_temp = window.temp_reading     # F, None if the oven TC failed to read
     power = 0.0
 
-    if window.countdown.isActive() and measured_temp is not None:
+    # Heat during preheat, the hold after preheat, and cooking
+    if window.heating_active and measured_temp is not None:
         pwm.set_coil_split(window.top_coil)                         # user's top/bottom choice
         power = pid.update(window.temp_target, measured_temp, dt)   # live target from the GUI
         pwm.update_from_pid(power)
         pwm.enable()
     else:
-        # Not cooking (or no valid reading): heat off, PID reset
+        # Idle/stopped (or no valid reading): heat off, PID reset
         pwm.disable()
         pid.integral = 0.0
         pid.previous_error = 0.0
@@ -65,7 +66,7 @@ def update_pid():
 # Cuts heat quickly when STOP is pressed or the timer ends,
 # without waiting for the next PID tick
 def safety_check():
-    if not window.countdown.isActive():
+    if not window.heating_active:
         pwm.disable()
 
 

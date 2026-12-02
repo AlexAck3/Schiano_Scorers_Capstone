@@ -1,4 +1,5 @@
 import sys
+import time
 
 import board
 import digitalio
@@ -69,6 +70,28 @@ up_button = Button(16)
 down_button = Button(20)
 encoder_select = Button(21)
 encoder = RotaryEncoder(a=5, b=6)
+
+# ------------- PREHEAT -------------
+PREHEAT_TOLERANCE_F = 5     # F - oven reading this close to (or above) the target counts as "at temperature"
+PREHEAT_HOLD_S = 5          # s - must stay at temperature this long before PREHEAT turns into START
+# -----------------------------------
+
+# Preheat button (orange). Disabled = grayed out, same look as START while it is disabled
+PREHEAT_STYLE = (
+    "QPushButton { color: white; background-color: #e67e22; border-radius: 8px; border: 5px solid #e67e22; }"
+    "QPushButton:disabled { background-color: #7f8c8d; border: 5px solid #7f8c8d; }"
+)
+PREHEAT_STYLE_SELECTED = (
+    "QPushButton { color: white; background-color: #e67e22; border-radius: 8px; border: 5px solid #2980b9; }"
+    "QPushButton:disabled { background-color: #7f8c8d; border: 5px solid #2980b9; }"
+)
+
+# Oven states
+#   IDLE       - heat off, button says PREHEAT
+#   PREHEATING - PID heating to target, button says "Preheating..." (disabled)
+#   READY      - at temperature, PID holds the target, button says START
+#   COOKING    - timer counting down, PID holds the target
+STATE_IDLE, STATE_PREHEATING, STATE_READY, STATE_COOKING = range(4)
 
 # Indexes into the selection order (see PizzaOvenGUI.build_ui)
 SEL_TEMP, SEL_TIMER, SEL_COIL, SEL_START, SEL_STOP = range(5)
@@ -174,6 +197,8 @@ class PizzaOvenGUI(QWidget):
         self.top_coil = 50              # Percentages
         self.bottom_coil = 50
         self.sel_index = 0              # Which item is currently highlighted
+        self.state = STATE_IDLE         # Oven state (see STATE_* above)
+        self.at_temp_since = None       # time.monotonic() when the oven first reached the target band
 
         # Initalize the timer
         self.countdown = QTimer(self)
@@ -183,7 +208,7 @@ class PizzaOvenGUI(QWidget):
         self.build_ui()
         self.setup_hardware()
         self.refresh()
-        self.update_selection()
+        self.apply_state()      # Sets the main button + highlight
 
         # Start reading sensors
         self.sensor_worker = SensorWorker(self)
@@ -271,14 +296,13 @@ class PizzaOvenGUI(QWidget):
 
         layout.addStretch()
 
-        # Start button - Starts the cooking
-        # NOTE: May want to add a preheat button?
-        self.start_btn = QPushButton("START")
+        # Main button - PREHEAT -> "Preheating..." (grayed out) -> START. See apply_state()
+        self.start_btn = QPushButton("PREHEAT")
         self.start_btn.setFont(QFont("Arial", 18, QFont.Weight.Bold))
         self.start_btn.setFixedHeight(60)
         self.start_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.start_btn.setStyleSheet(START_STYLE)
-        self.start_btn.clicked.connect(self.start_timer)    # This function should start heating too
+        self.start_btn.setStyleSheet(PREHEAT_STYLE)
+        self.start_btn.clicked.connect(self.on_main_button)
         layout.addWidget(self.start_btn)
 
         # 6) Stop button - LARGE for safety
@@ -287,7 +311,7 @@ class PizzaOvenGUI(QWidget):
         self.stop_btn.setFixedHeight(120)
         self.stop_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.stop_btn.setStyleSheet(STOP_STYLE)
-        self.stop_btn.clicked.connect(self.stop_timer)      # This function should CUT OFF HEATING
+        self.stop_btn.clicked.connect(self.stop_timer)      # Cuts off heating (heating_active -> False)
         layout.addWidget(self.stop_btn)
 
         self.setLayout(layout)
@@ -297,7 +321,7 @@ class PizzaOvenGUI(QWidget):
             (self.target_entry, ENTRY_STYLE, ENTRY_STYLE_SELECTED),     # SEL_TEMP
             (self.timer_entry, ENTRY_STYLE, ENTRY_STYLE_SELECTED),      # SEL_TIMER
             (self.top_entry, ENTRY_STYLE, ENTRY_STYLE_SELECTED),        # SEL_COIL
-            (self.start_btn, START_STYLE, START_STYLE_SELECTED),        # SEL_START
+            (self.start_btn, PREHEAT_STYLE, PREHEAT_STYLE_SELECTED),    # SEL_START (swapped by apply_state)
             (self.stop_btn, STOP_STYLE, STOP_STYLE_SELECTED),           # SEL_STOP
         ]
 
@@ -324,6 +348,7 @@ class PizzaOvenGUI(QWidget):
         self.top_coil_temp = data.get("top")
         self.bottom_coil_temp = data.get("bottom")
         self.stone_temp = data.get("stone")
+        self.check_preheat()
         self.refresh()
 
     def closeEvent(self, event):
@@ -365,9 +390,9 @@ class PizzaOvenGUI(QWidget):
         # START / STOP highlighted: rotation does nothing
 
     def activate_selected(self):
-        # Pressing the encoder only does something when START or STOP is highlighted
+        # Pressing the encoder only does something when PREHEAT/START or STOP is highlighted
         if self.sel_index == SEL_START:
-            self.start_timer()
+            self.on_main_button()
         elif self.sel_index == SEL_STOP:
             self.stop_timer()
 
@@ -410,33 +435,100 @@ class PizzaOvenGUI(QWidget):
             self.bottom_coil = 100 - new_top
         self.refresh()
 
-    # NOTE: This function will need to be implemented into a larger function that starts the heat
-    # NOTE: Or not, if we add a preheat button
-    def start_timer(self):
-        # Ensure the timer is set higher than zero and is not currently running
-        if self.timer_remaining > 0 and not self.countdown.isActive():
-            self.countdown.start()
-            self.set_timer_buttons_enabled(False)       # Disable the timer/start controls
+    # ---------- Oven state ----------
+    @property
+    def heating_active(self):
+        # True whenever the PID/PWM is allowed to heat (preheating, holding, or cooking)
+        return self.state in (STATE_PREHEATING, STATE_READY, STATE_COOKING)
 
-    # NOTE: This function will need to be implemented into a larger function that cuts off heat
+    def apply_state(self):
+        # Sets the main button's label / style / enabled state to match self.state
+        if self.state == STATE_IDLE:
+            text, normal, selected, enabled = "PREHEAT", PREHEAT_STYLE, PREHEAT_STYLE_SELECTED, True
+        elif self.state == STATE_PREHEATING:
+            text, normal, selected, enabled = "Preheating...", PREHEAT_STYLE, PREHEAT_STYLE_SELECTED, False
+        elif self.state == STATE_READY:
+            text, normal, selected, enabled = "START", START_STYLE, START_STYLE_SELECTED, True
+        else:   # STATE_COOKING
+            text, normal, selected, enabled = "START", START_STYLE, START_STYLE_SELECTED, False
+        self.start_btn.setText(text)
+        self.start_btn.setEnabled(enabled)
+        self.selectables[SEL_START] = (self.start_btn, normal, selected)
+        self.update_selection()
+
+    def on_main_button(self):
+        # The one button does PREHEAT or START depending on the state
+        if self.state == STATE_IDLE:
+            self.start_preheat()
+        elif self.state == STATE_READY:
+            self.start_timer()
+        # PREHEATING / COOKING: ignored (button is disabled)
+
+    def start_preheat(self):
+        self.at_temp_since = None
+        self.state = STATE_PREHEATING
+        self.apply_state()
+
+    def check_preheat(self):
+        # Called with every new sensor sweep. Preheat is done once the oven reading has been
+        # at/above (target - PREHEAT_TOLERANCE_F) for PREHEAT_HOLD_S seconds in a row.
+        if self.state != STATE_PREHEATING:
+            return
+        reading = self.temp_reading
+        if reading is not None and reading >= self.temp_target - PREHEAT_TOLERANCE_F:
+            now = time.monotonic()
+            if self.at_temp_since is None:
+                self.at_temp_since = now
+            elif now - self.at_temp_since >= PREHEAT_HOLD_S:
+                self.state = STATE_READY
+                self.apply_state()
+        else:
+            self.at_temp_since = None       # dropped out of the band (or bad reading): restart the hold
+
+    # ---------- Logic ----------
+    def change_temp_target(self, delta):
+        # Target temperature must be between 0 and MAX_TGT_TEMP
+        self.temp_target = max(0, min(MAX_TGT_TEMP, self.temp_target + delta))
+        self.refresh()
+
+    def change_timer(self, delta):
+        if self.countdown.isActive():
+            return
+        # Timer Count must be between 0 and MAX_TIMER_AMT
+        self.timer_preset = max(0, min(MAX_TIMER_AMT, self.timer_preset + delta))
+        self.timer_remaining = self.timer_preset * 60
+        self.refresh()
+
+    def change_coils(self, delta_top):
+        new_top = self.top_coil + delta_top
+        # Ensure the coil percentages still equal 100%
+        if 0 <= new_top <= 100:
+            self.top_coil = new_top
+            self.bottom_coil = 100 - new_top
+        self.refresh()
+
+    def start_timer(self):
+        # Only allowed once preheating has finished, with a non-zero timer that is not already running
+        if self.state == STATE_READY and self.timer_remaining > 0 and not self.countdown.isActive():
+            self.state = STATE_COOKING
+            self.countdown.start()
+            self.apply_state()
+
     def stop_timer(self):
+        # Cuts heat (main.py sees heating_active go False), resets the timer, and goes back to PREHEAT
         self.countdown.stop()
+        self.state = STATE_IDLE
+        self.at_temp_since = None
         self.timer_remaining = self.timer_preset * 60   # Reset the timer to its set amt
-        self.set_timer_buttons_enabled(True)            # Re-enable the timer/start controls
+        self.apply_state()
         self.refresh()
 
     def tick(self):
         self.timer_remaining -= 1
         if self.timer_remaining <= 0:
             self.timer_remaining = 0
-            self.countdown.stop()
-            # NOTE: Replace this with the general stop function that cuts off heating
-            self.stop_timer()       # Resets the start button
+            self.stop_timer()       # Timer finished: cut heat, back to PREHEAT
         self.refresh()
-
-    # Enable/Disable the start button when running (timer changes are blocked in change_timer)
-    def set_timer_buttons_enabled(self, enabled):
-        self.start_btn.setEnabled(enabled)
 
 
 if __name__ == "__main__":
