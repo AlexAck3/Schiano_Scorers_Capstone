@@ -6,6 +6,8 @@ from PyQt6.QtWidgets import QApplication
 
 from gui import *
 from PID.oven import PID
+import random
+import matplotlib.pyplot as plt
 from PWM import *
 
 # ------------------ PWM CONFIG ------------------
@@ -41,8 +43,19 @@ power_log = []
 
 # PID update function
 def update_pid():
+    #inputs for target ambient
+    #target stone temp
+
+    #top coils is 30.5 ohms
+    #bottom coil is 30.2 ohms
+    #PWM period should be about 15-60 seconds
+
+    #for the bias, allow the PID to control the bias, unless the bias is currently set, then forcefully set the bias
+
+    target = window.temp_target #
+    
     measured_temp = window.temp_reading     # F, None if the oven TC failed to read
-    power = 0.0
+    power = 0
 
     # Heat during preheat, the hold after preheat, and cooking
     if window.heating_active and measured_temp is not None:

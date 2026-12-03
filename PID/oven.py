@@ -123,6 +123,27 @@ def evaluate_response(time_log, actual_log, setpoint):
     print(f"Peak Time: "f"{peak_time:.2f}s")
     print(f"Steady-State Error: "f"{steady_state_error:.2f}F")
 
+def plot_the_response():
+    # PLOTTING THE STUFFS
+    fig, ax1 = plt.subplots()
+
+    plt.title(label = f"Heat Control from {START_TEMP}F to {TARGET_TEMP}F")
+    ax1.plot(time_log, actual_log, label="Actual Temp", color="blue") # Actual oven temps
+    ax1.plot(time_log, measured_log, '--', label="Measured Temp", color="green") # Temps seen by the PID loop
+    ax1.axhline(setpoint, color="red", linestyle=":") # Target Line
+    ax1.set_xlabel("Time (s)")
+    ax1.set_ylabel("Temperature (F)")
+    ax2 = ax1.twinx()
+    ax2.plot(time_log, power_log, color="orange", label="Power") # Power output of the system
+    ax2.set_ylabel("Power")
+    plt.show()
+
+    evaluate_response(time_log, actual_log, setpoint)
+    # UI with graph for current oven temperature (use qt)
+    # Run 10x as fast as normal button
+    # Collect data like overshoot, tau, etc... see ee380 notes
+    # ability to set target in simulation
+
 
 
 if __name__ == "__main__":
@@ -163,22 +184,4 @@ if __name__ == "__main__":
         else:
             i += 1
 
-    # PLOTTING THE STUFFS
-    fig, ax1 = plt.subplots()
-
-    plt.title(label = f"Heat Control from {START_TEMP}F to {TARGET_TEMP}F")
-    ax1.plot(time_log, actual_log, label="Actual Temp", color="blue") # Actual oven temps
-    ax1.plot(time_log, measured_log, '--', label="Measured Temp", color="green") # Temps seen by the PID loop
-    ax1.axhline(setpoint, color="red", linestyle=":") # Target Line
-    ax1.set_xlabel("Time (s)")
-    ax1.set_ylabel("Temperature (F)")
-    ax2 = ax1.twinx()
-    ax2.plot(time_log, power_log, color="orange", label="Power") # Power output of the system
-    ax2.set_ylabel("Power")
-    plt.show()
-
-    evaluate_response(time_log, actual_log, setpoint)
-    # UI with graph for current oven temperature (use qt)
-    # Run 10x as fast as normal button
-    # Collect data like overshoot, tau, etc... see ee380 notes
-    # ability to set target in simulation
+    plot_the_response()
