@@ -187,6 +187,7 @@ def Run_PWM():
         time.sleep(total_off_time/2)
 
         # Switch to top coil
+        PWM_pin.value = True
         top_coil_select.value = True
         bottom_coil_select.value = False
         print(f"\nTOP COIL: {top_coil_time}s")

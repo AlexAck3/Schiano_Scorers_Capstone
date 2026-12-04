@@ -32,6 +32,7 @@ dt = PID_INTERVAL_MS / 1000
 
 # Set up PWM
 pwm = PWMWorker(PWM_PERIOD, MAX_DUTY_CYCLE, PWM_PIN, TOP_COIL_SELECT_PIN, BOTTOM_COIL_SELECT_PIN)
+pwm.sig_state.connect(window.set_coil_indicators)   # relay indicator dots in the GUI
 pwm.start()
 app.aboutToQuit.connect(pwm.shutdown)
 

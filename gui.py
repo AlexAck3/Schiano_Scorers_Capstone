@@ -47,6 +47,10 @@ ENTRY_STYLE_SELECTED = (
     "QLineEdit { border: 5px solid #2980b9; border-radius: 4px; background-color: #eaf4fc; }"
 )
 DISPLAY_STYLE = "QLineEdit { border: none; background: transparent; }"
+
+# Coil relay indicator dots: 0 = off, 1 = selected (dim), 2 = powered (bright)
+DOT_SIZE = 18
+DOT_COLORS = {0: "#d0d3d4", 1: "#f5b7b1", 2: "#e74c3c"}
 START_STYLE = (
     "QPushButton { color: white; background-color: #27ae60; border-radius: 8px; border: 5px solid #27ae60; }"
     "QPushButton:disabled { background-color: #7f8c8d; border: 5px solid #7f8c8d; }"
@@ -233,17 +237,31 @@ class PizzaOvenGUI(QWidget):
         return entry
 
     # Make each control section: label on top, entry below it. Returns (layout, entry).
-    def make_control(self, title):
+    # If dot_attr is given, a relay indicator dot is placed left of the title and stored as self.<dot_attr>
+    def make_control(self, title, dot_attr=None):
         box = QVBoxLayout()     # Create a box to put this all into
         box.setSpacing(6)
-        box.addWidget(self.make_label(title))
+        if dot_attr is None:
+            box.addWidget(self.make_label(title))
+        else:
+            header = QHBoxLayout()
+            header.setSpacing(8)
+            dot = QLabel()
+            dot.setFixedSize(DOT_SIZE, DOT_SIZE)
+            setattr(self, dot_attr, dot)
+            self.set_dot(dot, 0)
+            header.addStretch()
+            header.addWidget(dot)
+            header.addWidget(self.make_label(title))
+            header.addStretch()
+            box.addLayout(header)
         entry = self.make_entry()
         box.addWidget(entry)
         return box, entry
 
     # Same as make_control, but for non-selectable display-only values (no border)
-    def make_display_control(self, title):
-        box, entry = self.make_control(title)
+    def make_display_control(self, title, dot_attr=None):
+        box, entry = self.make_control(title, dot_attr)
         entry.setCursor(Qt.CursorShape.ArrowCursor)
         entry.setStyleSheet(DISPLAY_STYLE)
         return box, entry
@@ -280,7 +298,7 @@ class PizzaOvenGUI(QWidget):
         #    Each row: coil power % on the left, that coil's TC temperature on the right
         row = QHBoxLayout()
         row.setSpacing(12)
-        box, self.top_entry = self.make_control("Top Coil %")
+        box, self.top_entry = self.make_control("Top Coil %", dot_attr="top_dot")
         row.addLayout(box)
         box, self.top_temp_entry = self.make_display_control("Top Coil Temp")
         row.addLayout(box)
@@ -288,7 +306,7 @@ class PizzaOvenGUI(QWidget):
 
         row = QHBoxLayout()
         row.setSpacing(12)
-        box, self.bottom_entry = self.make_display_control("Bottom Coil %")
+        box, self.bottom_entry = self.make_display_control("Bottom Coil %", dot_attr="bottom_dot")
         row.addLayout(box)
         box, self.bottom_temp_entry = self.make_display_control("Bottom Coil Temp")
         row.addLayout(box)
@@ -395,6 +413,19 @@ class PizzaOvenGUI(QWidget):
             self.on_main_button()
         elif self.sel_index == SEL_STOP:
             self.stop_timer()
+
+    # ---------- Relay indicators ----------
+    @staticmethod
+    def set_dot(dot, state):
+        dot.setStyleSheet(
+            f"background-color: {DOT_COLORS.get(state, DOT_COLORS[0])};"
+            f"border: 2px solid #7f8c8d; border-radius: {DOT_SIZE // 2}px;"
+        )
+
+    def set_coil_indicators(self, top_state, bottom_state):
+        # Slot for PWMWorker.sig_state (runs on the GUI thread). 0 = off, 1 = selected, 2 = powered
+        self.set_dot(self.top_dot, top_state)
+        self.set_dot(self.bottom_dot, bottom_state)
 
     # Format a temperature (F) for display; "--" if there's no valid reading yet
     @staticmethod
