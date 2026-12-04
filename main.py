@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 from PWM import *
 
 # ------------------ PWM CONFIG ------------------
-PWM_PERIOD = 300            # s  - length of one full PWM cycle (change me)
+PWM_PERIOD = 30           # s  - length of one full PWM cycle (change me)
 MAX_DUTY_CYCLE = 90         # %  - duty cycle reached when the PID asks for 100% power
 
 PWM_PIN = 26                # GPIO26 - power output
@@ -61,6 +61,7 @@ def update_pid():
     if window.heating_active and measured_temp is not None:
         pwm.set_coil_split(window.top_coil)                         # user's top/bottom choice
         power = pid.update(window.temp_target, measured_temp, dt)   # live target from the GUI
+        print(f"POWER LEVEL: {power*100:2F}%")
         pwm.update_from_pid(power)
         pwm.enable()
     else:

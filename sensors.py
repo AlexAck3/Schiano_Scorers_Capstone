@@ -26,13 +26,13 @@ I2C = 1
 BOTH = 2
 PWM = 3
 # ------ PWM Options ------
-PWM_PERIOD = 12    # s
+PWM_PERIOD = 50 # s
 PWM_DUTYCYCLE = 50  # %
 TOP_COIL_PCT = 45   # %
 BOT_COIL_PCT = 100 - TOP_COIL_PCT
 # -------------------------
 
-SETTING = PWM   # Which one do you want to read?
+SETTING = PWM # Which one do you want to read?
 
 from smbus2 import SMBus
 from mlx90614 import MLX90614
@@ -76,7 +76,7 @@ def Read_SPI():
     spi = board.SPI()
 
     # allocate a CS pin and set the direction
-    cs = digitalio.DigitalInOut(board.D18)
+    cs = digitalio.DigitalInOut(board.D23)
     cs.direction = digitalio.Direction.OUTPUT
     cs.value = False
 
@@ -86,6 +86,8 @@ def Read_SPI():
     # print the temperature!
     while True:
         Read_TC(thermocouple)
+        #print(f"FAULT: {thermocouple.fault}")
+        print(f"Ref Temp: {thermocouple.reference_temperature}")
         time.sleep(0.5)
 
 def Read_TC(tc):
