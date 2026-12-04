@@ -76,7 +76,7 @@ def Read_SPI():
     spi = board.SPI()
 
     # allocate a CS pin and set the direction
-    cs = digitalio.DigitalInOut(board.D8)
+    cs = digitalio.DigitalInOut(board.D18)
     cs.direction = digitalio.Direction.OUTPUT
     cs.value = False
 
