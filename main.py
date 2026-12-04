@@ -11,8 +11,8 @@ import matplotlib.pyplot as plt
 from PWM import *
 
 # ------------------ PWM CONFIG ------------------
-PWM_PERIOD = 30           # s  - length of one full PWM cycle (change me)
-MAX_DUTY_CYCLE = 90         # %  - duty cycle reached when the PID asks for 100% power
+PWM_PERIOD = 60          # s  - length of one full PWM cycle (change me)
+MAX_DUTY_CYCLE = 85         # %  - duty cycle reached when the PID asks for 100% power
 
 PWM_PIN = 26                # GPIO26 - power output
 TOP_COIL_SELECT_PIN = 19    # GPIO19 - top coil select
