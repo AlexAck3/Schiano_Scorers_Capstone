@@ -9,11 +9,11 @@ HEADER LAYOUT (top-down view: pin 1 at top-left, USB ports at the bottom)
   [ 1] 3V3     pwr              [ 2] 5V      pwr              
   [ 3] GPIO2   USED             [ 4] 5V      pwr              
   [ 5] GPIO3   USED             [ 6] GND     gnd              
-  [ 7] GPIO4   free             [ 8] GPIO14  free             
+  [ 7] GPIO4   USED             [ 8] GPIO14  free             
   [ 9] GND     gnd              [10] GPIO15  free             
-  [11] GPIO17  free             [12] GPIO18  free             
+  [11] GPIO17  free             [12] GPI018  USED             
   [13] GPIO27  free             [14] GND     gnd              
-  [15] GPIO22  USED             [16] GPIO23  free             
+  [15] GPIO22  free             [16] GPIO23  free             
   [17] 3V3     pwr              [18] GPIO24  USED             
   [19] GPIO10  USED             [20] GND     gnd              
   [21] GPIO9   USED             [22] GPIO25  USED             
@@ -22,9 +22,9 @@ HEADER LAYOUT (top-down view: pin 1 at top-left, USB ports at the bottom)
   [27] GPIO0   rsvd             [28] GPIO1   rsvd             
   [29] GPIO5   USED             [30] GND     gnd              
   [31] GPIO6   USED             [32] GPIO12  free             
-  [33] GPIO13  free             [34] GND     gnd              
-  [35] GPIO19  USED             [36] GPIO16  USED             
-  [37] GPIO26  USED             [38] GPIO20  USED             
+  [33] GPIO13  USED             [34] GND     gnd              
+  [35] GPIO19  free             [36] GPIO16  USED             
+  [37] GPIO26  free             [38] GPIO20  USED             
   [39] GND     gnd              [40] GPIO21  USED             
  
 PINS IN USE
@@ -32,6 +32,8 @@ PINS IN USE
 Phys GPIO    Used for
 3    GPIO2   I2C SDA -> IR sensor (MLX90614)
 5    GPIO3   I2C SCL -> IR sensor (MLX90614)
+7    GPIO4   ON/OFF heating coil relay enable (inverted)
+12   GPIO18  TOP heating coil relay enable (inverted)
 18   GPIO24  Bottom coil TC amp - CS (new, gui.py)
 19   GPIO10  SPI0 MOSI -> all TC amps (shared)
 21   GPIO9   SPI0 MISO -> all TC amps (shared)
@@ -40,26 +42,25 @@ Phys GPIO    Used for
 24   GPIO8   Oven TC amp - CS0 (CE0)
 29   GPIO5   Encoder A
 31   GPIO6   Encoder B
-35   GPIO19  Top Coil select output (sensors.py Run_PWM)
+33   GPIO13  BOTTOM heating coil relay (inverted) 
 36   GPIO16  Up button
-37   GPIO26  PWM power output (sensors.py Run_PWM)
-15   GPIO22  Bottom Coil select output (sensors.py Run_PWM)
 38   GPIO20  Down button
 40   GPIO21  Encoder push button (select)
  
 AVAILABLE GPIO (unused)
 --------------------------------------------------------------------------
 Phys GPIO    Notes
-7    GPIO4   
 8    GPIO14  UART TX (free unless serial console enabled)
 10   GPIO15  UART RX (free unless serial console enabled)
 11   GPIO17  
-12   GPIO18  
+12   GPIO18  Top heating coil relay
 13   GPIO27  
+15   GPIO22  Likely fried (previously bottom coil enable)
 16   GPIO23  
 26   GPIO7   SPI0 CE1 - usable as CS, but SPI driver may claim it when SPI is enabled
 32   GPIO12  
-33   GPIO13  
+35   GPIO19  Likely fried (previously top heating coil enable)
+37   GPIO26  Likely fried (previously PWM relay enable)
  
 RESERVED / DO NOT USE: pins 27 (GPIO0) and 28 (GPIO1) - HAT ID EEPROM
 POWER: 3V3 = pins 1, 17 | 5V = pins 2, 4
