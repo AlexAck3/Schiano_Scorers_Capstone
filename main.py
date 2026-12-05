@@ -97,3 +97,5 @@ safety_timer.start(SAFETY_CHECK_MS)
 window.showFullScreen()
 
 sys.exit(app.exec())
+
+#GITHUB TEST
