@@ -100,6 +100,7 @@ def update_pid():
         power_command_fraction=power,
         top_bias_percent=top_bias,
         heating_active=window.heating_active,
+        max_duty_cycle_percent=MAX_DUTY_CYCLE,
     )
   
 

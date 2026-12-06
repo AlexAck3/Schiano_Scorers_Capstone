@@ -22,6 +22,7 @@ class TestOvenCSVLogger(unittest.TestCase):
                 power_command_fraction=0.8,
                 top_bias_percent=60,
                 heating_active=True,
+                max_duty_cycle_percent=85,
             )
             first_logger.log_sample(
                 target_f=500,
@@ -56,9 +57,13 @@ class TestOvenCSVLogger(unittest.TestCase):
             self.assertEqual(rows[0]["oven_air_F"], "420.5")
             self.assertEqual(rows[0]["stone_F"], "475.2")
             self.assertEqual(rows[0]["power_command_fraction"], "0.8")
-            self.assertEqual(rows[0]["top_power_command_fraction"], "0.48")
+            self.assertEqual(rows[0]["max_duty_cycle_percent"], "85.0")
+            self.assertEqual(rows[0]["effective_power_fraction"], "0.68")
             self.assertAlmostEqual(
-                float(rows[0]["bottom_power_command_fraction"]), 0.32
+                float(rows[0]["top_power_command_fraction"]), 0.408
+            )
+            self.assertAlmostEqual(
+                float(rows[0]["bottom_power_command_fraction"]), 0.272
             )
             self.assertEqual(rows[0]["heating_active"], "True")
             self.assertEqual(rows[1]["oven_air_F"], "")

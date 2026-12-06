@@ -23,6 +23,8 @@ class OvenCSVLogger:
         "bottom_coil_F",
         "stone_F",
         "power_command_fraction",
+        "max_duty_cycle_percent",
+        "effective_power_fraction",
         "top_bias_percent",
         "top_power_command_fraction",
         "bottom_power_command_fraction",
@@ -57,16 +59,23 @@ class OvenCSVLogger:
         power_command_fraction,
         top_bias_percent,
         heating_active,
+        max_duty_cycle_percent=100.0,
     ):
         """Write one timestamped sensor and command sample.
 
         Missing sensor values may be passed as None and are written as empty
-        CSV fields. Power commands are recorded as fractions from 0 to 1.
+        CSV fields. The raw PID request is recorded separately from the
+        effective power after applying the PWM maximum duty cycle.
         """
         power = float(power_command_fraction or 0.0)
-        bias = float(top_bias_percent or 0.0)
-        top_fraction = power * bias / 100.0
-        bottom_fraction = power * (100.0 - bias) / 100.0
+        # Match PWMWorker.update_from_pid(), which clamps normalized PID power.
+        bounded_power = max(0.0, min(1.0, power))
+        max_duty = float(max_duty_cycle_percent)
+        effective_power = bounded_power * max_duty / 100.0
+        # Match PWMWorker.set_coil_split(), which clamps the top percentage.
+        bias = max(0.0, min(100.0, float(top_bias_percent or 0.0)))
+        top_fraction = effective_power * bias / 100.0
+        bottom_fraction = effective_power * (100.0 - bias) / 100.0
 
         self._writer.writerow({
             "timestamp": datetime.now().astimezone().isoformat(timespec="seconds"),
@@ -77,6 +86,8 @@ class OvenCSVLogger:
             "bottom_coil_F": bottom_coil_f,
             "stone_F": stone_f,
             "power_command_fraction": power,
+            "max_duty_cycle_percent": max_duty,
+            "effective_power_fraction": effective_power,
             "top_bias_percent": bias,
             "top_power_command_fraction": top_fraction,
             "bottom_power_command_fraction": bottom_fraction,
