@@ -8,6 +8,7 @@ from gui import *
 from PWM import *
 
 from PID.oven import PID, plot_response, evaluate_response
+from PID.oven_csv_logger import OvenCSVLogger
 import random
 import matplotlib.pyplot as plt
 
@@ -37,11 +38,9 @@ pwm.sig_state.connect(window.set_coil_indicators)   # relay indicator dots in th
 pwm.start()
 app.aboutToQuit.connect(pwm.shutdown)
 
-time_log = []
-actual_log = []
-measured_log = []
-power_log = []
-
+# Set up the logging file
+csv_logger = OvenCSVLogger(output_dir="oven_logs")
+app.aboutToQuit.connect(csv_logger.close)
 last_pid_print_time = time.time()
 top_bias = 50                      # top bias is the percentage to the top coil
 
@@ -91,11 +90,18 @@ def update_pid():
         pid.integral = 0.0
         pid.previous_error = 0.0
 
-    # Update the log no matter what
-    time_log.append(time.ctime())
-    actual_log.append(measured_temp)
-    measured_log.append(measured_temp)
-    power_log.append(power)
+    # Update the log
+    csv_logger.log_sample(
+        target_f=window.temp_target,
+        oven_air_f=window.temp_reading,
+        top_coil_f=window.top_coil_temp,
+        bottom_coil_f=window.bottom_coil_temp,
+        stone_f=window.stone_temp,
+        power_command_fraction=power,
+        top_bias_percent=top_bias,
+        heating_active=window.heating_active,
+    )
+  
 
     #print out the measured temperatures every 10 seconds
     if (PID_PRINT_ENABLE == True) and ((time.time() - last_pid_print_time) > PID_PRINT_INTERVAL):
