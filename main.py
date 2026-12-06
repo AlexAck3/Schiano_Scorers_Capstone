@@ -15,9 +15,9 @@ import matplotlib.pyplot as plt
 PWM_PERIOD = 60          # s  - length of one full PWM cycle (change me)
 MAX_DUTY_CYCLE = 85         # %  - duty cycle reached when the PID asks for 100% power
 
-PWM_PIN = 26                # GPIO26 - power output
-TOP_COIL_SELECT_PIN = 19    # GPIO19 - top coil select
-BOTTOM_COIL_SELECT_PIN = 22 # GPIO22 - bottom coil select
+PWM_PIN = 4                # GPIO4 - power output
+TOP_COIL_SELECT_PIN = 13    # GPIO13 - top coil select
+BOTTOM_COIL_SELECT_PIN = 18 # GPIO18 - bottom coil select
 
 PID_INTERVAL_MS = 1000      # How often the PID runs
 SAFETY_CHECK_MS = 100       # How often we make sure heat is cut after STOP / timer end
