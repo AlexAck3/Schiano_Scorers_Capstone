@@ -43,6 +43,12 @@ measured_log = []
 power_log = []
 
 last_pid_print_time = time.time()
+top_bias = 0.5                      # top bias is the percentage to the top coil
+
+#------------------ PID Config -------------------
+PID_PRINT_INTERVAL = 5.0            # interval in seconds to print PID related information
+PID_PRINT_ENABLE = True             # boolean value for whether the PID loop prints updates
+#-------------------------------------------------
 
 
 # PID update function
@@ -59,14 +65,14 @@ def update_pid():
     target_temp = window.temp_target        # the current target temperature to reach
     measured_temp = window.temp_reading     # F, None if the oven TC failed to read
     if window.top_coil is not None:         # user's top/bottom bias choice
-        bias = window.top_coil  
+        top_bias = window.top_coil  
     else:
-        bias = 0.5                          # PID's top/bottom bias choice
+        top_bias = 0.5                      # PID's top/bottom bias choice
     power = 0
 
     # Heat during preheat, the hold after preheat, and cooking
     if window.heating_active and measured_temp is not None:
-        pwm.set_coil_split(bias)                             # how much power to send to the top and bottom coils
+        pwm.set_coil_split(top_bias)                         # percent of power to send to the top coil (bottom is 1 minus this)
         power = pid.update(target_temp, measured_temp, dt)   # live target from the GUI
         print(f"POWER LEVEL: {power*100:2F}%")
         pwm.update_from_pid(power)
@@ -83,10 +89,8 @@ def update_pid():
     measured_log.append(measured_temp)
     power_log.append(power)
 
-
     #print out the measured temperatures every 10 seconds
-    print_enable = True
-    if (print_enable == True) and ((time.time() - last_pid_print_time) > 10.0):
+    if (PID_PRINT_ENABLE == True) and ((time.time() - last_pid_print_time) > PID_PRINT_INTERVAL):
         print(f"{time.time}s " f"Measured={measured_temp:.1f}F | "f"Power={power:.2f}")
         last_pid_print_time = time.time()
 
