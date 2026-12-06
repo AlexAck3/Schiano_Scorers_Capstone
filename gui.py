@@ -33,7 +33,7 @@ MAX_TIMER_AMT = 180         # Minutes
 # Pins already used elsewhere: 16/20/21 (buttons), 5/6 (encoder), 19/26 (PWM/coil select),
 # 2/3 (I2C), 7-11 (SPI0).
 TC_CS_PINS = {
-    "oven": 18,      # CE0   -> "Temperature Reading"
+    "oven": 23,      # CE0   -> "Temperature Reading"
     "top": 25,      # Physical pin 22 -> "Top Coil Temp"
     "bottom": 24,   # Physical pin 18 -> "Bottom Coil Temp"
 }

@@ -32,7 +32,7 @@ TOP_COIL_PCT = 50   # %
 BOT_COIL_PCT = 100 - TOP_COIL_PCT
 # -------------------------
 
-SETTING = PWM # Which one do you want to read?
+SETTING = SPI # Which one do you want to read?
 
 from smbus2 import SMBus
 from mlx90614 import MLX90614

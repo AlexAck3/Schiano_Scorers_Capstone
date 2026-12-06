@@ -46,7 +46,7 @@ top_bias = 50                      # top bias is the percentage to the top coil
 
 #------------------ PID Config -------------------
 PID_PRINT_INTERVAL = 5.0            # interval in seconds to print PID related information
-PID_PRINT_ENABLE = True             # boolean value for whether the PID loop prints updates
+PID_PRINT_ENABLE = False             # boolean value for whether the PID loop prints updates
 #-------------------------------------------------
 
 
