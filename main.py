@@ -43,7 +43,7 @@ measured_log = []
 power_log = []
 
 last_pid_print_time = time.time()
-top_bias = 0.5                      # top bias is the percentage to the top coil
+top_bias = 50                      # top bias is the percentage to the top coil
 
 #------------------ PID Config -------------------
 PID_PRINT_INTERVAL = 5.0            # interval in seconds to print PID related information
@@ -53,13 +53,21 @@ PID_PRINT_ENABLE = True             # boolean value for whether the PID loop pri
 
 # PID update function
 def update_pid():
-    #inputs for target ambient
-    #target stone temp
-
-    #top coils is 30.5 ohms
-    #bottom coil is 30.2 ohms
-    #PWM period should be about 15-60 seconds
-
+    """
+    Control Variables
+        window.temp_target = 500          # F
+        window.temp_reading = None        # F - oven TC (None until first reading)
+        window.top_coil_temp = None       # F - top coil TC
+        window.bottom_coil_temp = None    # F - bottom coil TC
+        window.stone_temp = None          # F - IR sensor (pizza stone)
+        window.timer_preset = 30          # Start with 30 minutes
+        window.timer_remaining = self.timer_preset * 60  # seconds
+        window.top_coil = 50              # Percentages
+        window.bottom_coil = 50
+        window.sel_index = 0              # Which item is currently highlighted
+        window.state = STATE_IDLE         # Oven state (STATE_IDLE, STATE_PREHEATING, STATE_READY, STATE_COOKING)
+        window.at_temp_since = None       # time.monotonic() when the oven first reached the target band
+    """
     #for the bias, allow the PID to control the bias, unless the bias is currently set, then forcefully set the bias
 
     target_temp = window.temp_target        # the current target temperature to reach
@@ -67,7 +75,7 @@ def update_pid():
     if window.top_coil is not None:         # user's top/bottom bias choice
         top_bias = window.top_coil  
     else:
-        top_bias = 0.5                      # PID's top/bottom bias choice
+        top_bias = 50                       # PID's top/bottom bias choice
     power = 0
 
     # Heat during preheat, the hold after preheat, and cooking
