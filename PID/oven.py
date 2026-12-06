@@ -123,7 +123,7 @@ def evaluate_response(time_log, actual_log, setpoint):
     print(f"Peak Time: "f"{peak_time:.2f}s")
     print(f"Steady-State Error: "f"{steady_state_error:.2f}F")
 
-def plot_the_response():
+def plot_response():
     # PLOTTING THE STUFFS
     fig, ax1 = plt.subplots()
 
@@ -184,4 +184,4 @@ if __name__ == "__main__":
         else:
             i += 1
 
-    plot_the_response()
+    plot_response()
